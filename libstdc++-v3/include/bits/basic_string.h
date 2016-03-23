@@ -526,7 +526,7 @@ _GLIBCXX_BEGIN_NAMESPACE_CXX11
        *  @param  __end  End of range.
        *  @param  __a  Allocator to use (default is default allocator).
        */
-#if __cplusplus >= 201103L
+#if !defined(__INTEL_COMPILER) && __cplusplus >= 201103L
       template<typename _InputIterator,
 	       typename = std::_RequireInputIter<_InputIterator>>
 #else
@@ -1061,7 +1061,7 @@ _GLIBCXX_BEGIN_NAMESPACE_CXX11
        *
        *  Appends characters in the range [__first,__last) to this string.
        */
-#if __cplusplus >= 201103L
+#if !defined(__INTEL_COMPILER) && __cplusplus >= 201103L
       template<class _InputIterator,
 	       typename = std::_RequireInputIter<_InputIterator>>
 #else
@@ -1189,7 +1189,7 @@ _GLIBCXX_BEGIN_NAMESPACE_CXX11
        *
        *  Sets value of string to characters in the range [__first,__last).
       */
-#if __cplusplus >= 201103L
+#if !defined(__INTEL_COMPILER) && __cplusplus >= 201103L
       template<class _InputIterator,
 	       typename = std::_RequireInputIter<_InputIterator>>
 #else
@@ -1253,7 +1253,7 @@ _GLIBCXX_BEGIN_NAMESPACE_CXX11
       {	this->replace(__p, __p, __n, __c);  }
 #endif
 
-#if __cplusplus >= 201103L
+#if !defined(__INTEL_COMPILER) && __cplusplus >= 201103L
       /**
        *  @brief  Insert a range of characters.
        *  @param __p  Const_iterator referencing location in string to
@@ -1729,7 +1729,7 @@ _GLIBCXX_BEGIN_NAMESPACE_CXX11
        *  The value of the string doesn't change if an error is
        *  thrown.
       */
-#if __cplusplus >= 201103L
+#if !defined(__INTEL_COMPILER) && __cplusplus >= 201103L
       template<class _InputIterator,
 	       typename = std::_RequireInputIter<_InputIterator>>
         basic_string&
