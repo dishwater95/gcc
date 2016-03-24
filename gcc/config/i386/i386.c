@@ -5434,6 +5434,7 @@ ix86_option_override_internal (bool main_args_p,
       if (TARGET_SSE || TARGET_RDRND)
         TARGET_CMOV = 1;
     }
+
   /* Figure out what ASM_GENERATE_INTERNAL_LABEL builds as a prefix.  */
   {
     char *p;
