@@ -645,6 +645,7 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
 	_Tp_alloc_type __sink __attribute((__unused__)) {std::move(__alloc)};
 	// Create an empty map that allocates using the moved-from allocator.
 	_Deque_base __empty{__alloc};
+	__empty._M_initialize_map(0);
 	// Now safe to modify current allocator and perform non-throwing swaps.
 	_Deque_impl __ret{std::move(_M_get_Tp_allocator())};
 	_M_impl._M_swap_data(__ret);
@@ -1010,7 +1011,7 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
        *  input iterators are used, then this will do at most 2N calls to the
        *  copy constructor, and logN memory reallocations.
        */
-#if !defined(__INTEL_COMPILER) && __cplusplus >= 201103L
+#if __cplusplus >= 201103L
       template<typename _InputIterator,
 	       typename = std::_RequireInputIter<_InputIterator>>
         deque(_InputIterator __first, _InputIterator __last,
@@ -1110,7 +1111,7 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
        *  resulting %deque's size is the same as the number of elements
        *  assigned.  Old data may be lost.
        */
-#if !defined(__INTEL_COMPILER) && __cplusplus >= 201103L
+#if __cplusplus >= 201103L
       template<typename _InputIterator,
 	       typename = std::_RequireInputIter<_InputIterator>>
         void
@@ -1679,7 +1680,7 @@ _GLIBCXX_BEGIN_NAMESPACE_CONTAINER
       { _M_fill_insert(__position, __n, __x); }
 #endif
 
-#if !defined(__INTEL_COMPILER) && __cplusplus >= 201103L
+#if __cplusplus >= 201103L
       /**
        *  @brief  Inserts a range into the %deque.
        *  @param  __position  A const_iterator into the %deque.

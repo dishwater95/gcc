@@ -215,7 +215,7 @@ case ${host} in
     GOARCH=arm
     ;;
 changequote(,)dnl
-  i[34567]86-*-* | x86_64-*-* | k1om-*-*)
+  i[34567]86-*-* | x86_64-*-*)
 changequote([,])dnl
     AC_COMPILE_IFELSE([
 #ifdef __x86_64__
@@ -694,6 +694,12 @@ AC_CACHE_CHECK([epoll_event data.fd offset],
 [libgo_cv_c_epoll_event_fd_offset=0])])
 STRUCT_EPOLL_EVENT_FD_OFFSET=${libgo_cv_c_epoll_event_fd_offset}
 AC_SUBST(STRUCT_EPOLL_EVENT_FD_OFFSET)
+
+dnl Check if <sys/stat.h> uses timespec_t for st_?tim members.  Introduced
+dnl in Solaris 12 for XPG7 compatibility.
+AC_EGREP_HEADER([timespec_t.*st_atim], [sys/stat.h],
+		[have_stat_timespec=yes], [have_stat_timespec=no])
+AM_CONDITIONAL(HAVE_STAT_TIMESPEC, test $have_stat_timespec = yes)
 
 dnl See if struct exception is defined in <math.h>.
 AC_CHECK_TYPE([struct exception],

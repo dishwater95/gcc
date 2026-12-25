@@ -47,15 +47,3 @@ lost+found
 # ignore ./contrib/gcc_update output
 LAST_UPDATED
 REVISION
-
-# local build and test artifacts
-/build/
-/install/
-/k1om-sysroot/
-/test-knc/reduce_mul
-/test-knc/swizzle
-/test-knc/smoke
-/test-knc/cpp
-/test-knc/scalar
-/test-knc/*.s
-/test-knc/*.o

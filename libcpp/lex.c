@@ -300,7 +300,6 @@ __attribute__((__target__("sse")))
 #endif
 search_line_mmx (const uchar *s, const uchar *end ATTRIBUTE_UNUSED)
 {
-#ifdef __SSE__
   typedef char v8qi __attribute__ ((__vector_size__ (8)));
   typedef int __m64 __attribute__ ((__vector_size__ (8), __may_alias__));
 
@@ -352,8 +351,6 @@ search_line_mmx (const uchar *s, const uchar *end ATTRIBUTE_UNUSED)
      character.  Conversion to the byte index is trivial.  */
   found = __builtin_ctz(found);
   return (const uchar *)p + found;
-#endif
-  return 0;
 }
 
 /* A version of the fast scanner using SSE2 vectorized byte compare insns.  */
@@ -364,7 +361,6 @@ __attribute__((__target__("sse2")))
 #endif
 search_line_sse2 (const uchar *s, const uchar *end ATTRIBUTE_UNUSED)
 {
-#ifdef __SSE2__
   typedef char v16qi __attribute__ ((__vector_size__ (16)));
 
   const v16qi repl_nl = *(const v16qi *)repl_chars[0];
@@ -408,8 +404,6 @@ search_line_sse2 (const uchar *s, const uchar *end ATTRIBUTE_UNUSED)
      character.  Conversion to the byte index is trivial.  */
   found = __builtin_ctz(found);
   return (const uchar *)p + found;
-#endif
-  return 0;
 }
 
 #ifdef HAVE_SSE4
