@@ -47,3 +47,8 @@ lost+found
 # ignore ./contrib/gcc_update output
 LAST_UPDATED
 REVISION
+
+# local build and test artifacts
+/build/
+/install/
+/k1om-sysroot/
