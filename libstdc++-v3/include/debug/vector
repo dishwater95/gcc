@@ -37,9 +37,12 @@
 
 namespace __gnu_debug
 {
-  /// Special vector safe base class to add a guaranteed capacity information
-  /// useful to detect code relying on the libstdc++ reallocation management
-  /// implementation detail.
+  /** @brief Base class for Debug Mode vector.
+   *
+   * Adds information about the guaranteed capacity, which is useful for
+   * detecting code which relies on non-portable implementation details of
+   * the libstdc++ reallocation policy.
+   */
   template<typename _SafeSequence,
 	   typename _BaseSequence>
     class _Safe_vector
@@ -169,7 +172,7 @@ namespace __debug
       : _Base(__n, __value, __a) { }
 #endif
 
-#if !defined(__INTEL_COMPILER) && __cplusplus >= 201103L
+#if __cplusplus >= 201103L
       template<class _InputIterator,
 	       typename = std::_RequireInputIter<_InputIterator>>
 #else
@@ -235,7 +238,7 @@ namespace __debug
       }
 #endif
 
-#if !defined(__INTEL_COMPILER) && __cplusplus >= 201103L
+#if __cplusplus >= 201103L
       template<typename _InputIterator,
 	       typename = std::_RequireInputIter<_InputIterator>>
 #else
@@ -567,7 +570,7 @@ namespace __debug
       }
 #endif
 
-#if !defined(__INTEL_COMPILER) && __cplusplus >= 201103L
+#if __cplusplus >= 201103L
       template<class _InputIterator,
 	       typename = std::_RequireInputIter<_InputIterator>>
 	iterator

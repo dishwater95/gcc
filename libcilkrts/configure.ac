@@ -126,7 +126,7 @@ esac
 # contains information on what's needed
 case "${target}" in
 
-  x86_64-*-*|k1om-*-*)
+  x86_64-*-*)
     config_dir="x86"
     ;;
 

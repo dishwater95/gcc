@@ -115,6 +115,7 @@ along with GCC; see the file COPYING3.  If not see
 #include "tree-iterator.h"
 #include "tree-chkp.h"
 #include "rtl-chkp.h"
+#include "dojump.h"
 
 static rtx legitimize_dllimport_symbol (rtx, bool);
 static rtx legitimize_pe_coff_extern_decl (rtx, bool);
@@ -562,17 +563,17 @@ struct processor_costs geode_cost = {
   {4, 6, 6},				/* cost of storing fp registers
 					   in SFmode, DFmode and XFmode */
 
-  1,					/* cost of moving MMX register */
-  {1, 1},				/* cost of loading MMX registers
+  2,					/* cost of moving MMX register */
+  {2, 2},				/* cost of loading MMX registers
 					   in SImode and DImode */
-  {1, 1},				/* cost of storing MMX registers
+  {2, 2},				/* cost of storing MMX registers
 					   in SImode and DImode */
-  1,					/* cost of moving SSE register */
-  {1, 1, 1},				/* cost of loading SSE registers
+  2,					/* cost of moving SSE register */
+  {2, 2, 8},				/* cost of loading SSE registers
 					   in SImode, DImode and TImode */
-  {1, 1, 1},				/* cost of storing SSE registers
+  {2, 2, 8},				/* cost of storing SSE registers
 					   in SImode, DImode and TImode */
-  1,					/* MMX or SSE register to integer */
+  3,					/* MMX or SSE register to integer */
   64,					/* size of l1 cache.  */
   128,					/* size of l2 cache.  */
   32,					/* size of prefetch block */
@@ -1850,84 +1851,6 @@ struct processor_costs intel_cost = {
   1,					/* scalar_store_cost.  */
   1,					/* vec_stmt_cost.  */
   4,					/* vec_to_scalar_cost.  */
-  1,					/* scalar_to_vec_cost.  */
-  1,					/* vec_align_load_cost.  */
-  2,					/* vec_unalign_load_cost.  */
-  1,					/* vec_store_cost.  */
-  3,					/* cond_taken_branch_cost.  */
-  1,					/* cond_not_taken_branch_cost.  */
-};
-
-/* Specical cost for KNC. Avoid SSE register stores. Stringops
-   algorithms are specified for 64-bit also. */
-
-static stringop_algs knc_memcpy[2] = {
-  {libcall, {{256, rep_prefix_4_byte, false}, {-1, libcall, false}}},
-  {libcall, {{32, loop, false}, {8192, rep_prefix_8_byte, false}, {-1, libcall, false}}}};
-static stringop_algs knc_memset[2] = {
-  {libcall, {{-1, rep_prefix_4_byte, false}}},
-  {libcall, {{32, loop, false}, {8192, rep_prefix_8_byte, false}, {-1, libcall, false}}}};
-
-static const
-struct processor_costs knc_cost = {
-  COSTS_N_INSNS (1),			/* cost of an add instruction */
-  COSTS_N_INSNS (1),			/* cost of a lea instruction */
-  COSTS_N_INSNS (4),			/* variable shift costs */
-  COSTS_N_INSNS (1),			/* constant shift costs */
-  {COSTS_N_INSNS (11),			/* cost of starting multiply for QI */
-   COSTS_N_INSNS (11),			/*				 HI */
-   COSTS_N_INSNS (11),			/*				 SI */
-   COSTS_N_INSNS (11),			/*				 DI */
-   COSTS_N_INSNS (11)},			/*			      other */
-  0,					/* cost of multiply per each bit set */
-  {COSTS_N_INSNS (25),			/* cost of a divide/mod for QI */
-   COSTS_N_INSNS (25),			/*			    HI */
-   COSTS_N_INSNS (25),			/*			    SI */
-   COSTS_N_INSNS (25),			/*			    DI */
-   COSTS_N_INSNS (25)},			/*			    other */
-  COSTS_N_INSNS (3),			/* cost of movsx */
-  COSTS_N_INSNS (2),			/* cost of movzx */
-  8,					/* "large" insn */
-  6,					/* MOVE_RATIO */
-  6,				     /* cost for loading QImode using movzbl */
-  {2, 4, 2},				/* cost of loading integer registers
-					   in QImode, HImode and SImode.
-					   Relative to reg-reg move (2).  */
-  {2, 4, 2},				/* cost of storing integer registers */
-  2,					/* cost of reg,reg fld/fst */
-  {2, 2, 6},				/* cost of loading fp registers
-					   in SFmode, DFmode and XFmode */
-  {4, 4, 6},				/* cost of storing fp registers
-					   in SFmode, DFmode and XFmode */
-  8,					/* cost of moving MMX register */
-  {8, 8},				/* cost of loading MMX registers
-					   in SImode and DImode */
-  {8, 8},				/* cost of storing MMX registers
-					   in SImode and DImode */
-  2,					/* cost of moving SSE register */
-  {4, 8, 16},				/* cost of loading SSE registers
-					   in SImode, DImode and TImode */
-  {4096, 4096, 4096},			/* cost of storing SSE registers
-					   in SImode, DImode and TImode */
-  4096,					/* MMX or SSE register to integer */
-  8,					/* size of l1 cache.  */
-  8,					/* size of l2 cache  */
-  0,					/* size of prefetch block */
-  0,					/* number of parallel prefetches */
-  2,					/* Branch cost */
-  COSTS_N_INSNS (3),			/* cost of FADD and FSUB insns.  */
-  COSTS_N_INSNS (3),			/* cost of FMUL instruction.  */
-  COSTS_N_INSNS (39),			/* cost of FDIV instruction.  */
-  COSTS_N_INSNS (1),			/* cost of FABS instruction.  */
-  COSTS_N_INSNS (1),			/* cost of FCHS instruction.  */
-  COSTS_N_INSNS (70),			/* cost of FSQRT instruction.  */
-  knc_memcpy,
-  knc_memset,
-  1,					/* scalar_stmt_cost.  */
-  1,					/* scalar load_cost.  */
-  1,					/* scalar_store_cost.  */
-  1,					/* vec_stmt_cost.  */
-  1,					/* vec_to_scalar_cost.  */
   1,					/* scalar_to_vec_cost.  */
   1,					/* vec_align_load_cost.  */
   2,					/* vec_unalign_load_cost.  */
@@ -3271,7 +3194,6 @@ ix86_option_override_internal (bool main_args_p,
 #define PTA_CLWB		(HOST_WIDE_INT_1 << 55)
 #define PTA_PCOMMIT		(HOST_WIDE_INT_1 << 56)
 #define PTA_MWAITX		(HOST_WIDE_INT_1 << 57)
-#define PTA_KNC			(HOST_WIDE_INT_1 << 58)
 
 #define PTA_CORE2 \
   (PTA_64BIT | PTA_MMX | PTA_SSE | PTA_SSE2 | PTA_SSE3 | PTA_SSSE3 \
@@ -3437,9 +3359,6 @@ ix86_option_override_internal (bool main_args_p,
 	| PTA_BMI | PTA_F16C | PTA_MOVBE | PTA_PRFCHW
 	| PTA_FXSR | PTA_XSAVE | PTA_XSAVEOPT},
 
-      {"knc", PROCESSOR_PENTIUM, CPU_GENERIC,
-       PTA_64BIT | PTA_NO_SAHF | PTA_KNC},
-
       {"generic", PROCESSOR_GENERIC, CPU_GENERIC,
 	PTA_64BIT
 	| PTA_HLE /* flags are only used for -march switch.  */ },
@@ -3462,8 +3381,6 @@ ix86_option_override_internal (bool main_args_p,
     };
 
   int const pta_size = ARRAY_SIZE (processor_alias_table);
-
-  long long  mic_isa_bit;
 
   /* Set up prefix/suffix so the error messages refer to either the command
      line argument, or the attribute(target).  */
@@ -3878,10 +3795,6 @@ ix86_option_override_internal (bool main_args_p,
 	    && !(opts->x_ix86_isa_flags_explicit & OPTION_MASK_ISA_MWAITX))
 	  opts->x_ix86_isa_flags |= OPTION_MASK_ISA_MWAITX;
 
-	if (processor_alias_table[i].flags & PTA_KNC
-	    && !(ix86_isa_flags_explicit & OPTION_MASK_ISA_KNC))
-	  ix86_isa_flags |= OPTION_MASK_ISA_KNC;
-
 	break;
       }
 
@@ -4238,45 +4151,15 @@ ix86_option_override_internal (bool main_args_p,
       opts->x_target_flags |= MASK_ACCUMULATE_OUTGOING_ARGS;
     }
 
-   if (TARGET_KNC)
+  /* Stack realignment without -maccumulate-outgoing-args requires %ebp,
+     so enable -maccumulate-outgoing-args when %ebp is fixed.  */
+  if (fixed_regs[BP_REG]
+      && !(opts->x_target_flags & MASK_ACCUMULATE_OUTGOING_ARGS))
     {
-      /* Always use KNC instruction costs.  */
-      ix86_cost = &knc_cost;
-      mic_isa_bit = OPTION_MASK_ISA_KNC;
-    }
-  else
-    mic_isa_bit = 0;
-
-  if (mic_isa_bit)
-    {
-      /* Disable CMOVE.  */
-      TARGET_CMOV = 0;
-
-      /* Don't allow move from and to vector unit.  */
-      TARGET_INTER_UNIT_MOVES_FROM_VEC = 0;
-      TARGET_INTER_UNIT_MOVES_TO_VEC = 0;
-
-      if (TARGET_64BIT)
-	{
-	  /* Enable extended REX SSE registers.  */
-	  /* TARGET_EXT_REX_SSE_REGS = 1; */
-
-	  /* Enable mask registers.  */
-	  /* TARGET_MASK_REGS = 1; */
-	}
-      else
-	{
-	  /* Turn off KNC ISA in 32bit.  */
-	  ix86_isa_flags &= ~mic_isa_bit;
-	}
-    }
-  else
-    {
-      /* For sane SSE instruction set generation we need fcomi instruction.
-         It is safe to enable all CMOVE instructions.  Also, RDRAND intrinsic
-         expands to a sequence that includes conditional move. */
-      if (TARGET_SSE || TARGET_RDRND)
-        TARGET_CMOV = 1;
+      if (opts_set->x_target_flags & MASK_ACCUMULATE_OUTGOING_ARGS)
+	warning (0, "fixed ebp register requires %saccumulate-outgoing-args%s",
+		 prefix, suffix);
+      opts->x_target_flags |= MASK_ACCUMULATE_OUTGOING_ARGS;
     }
 
   /* Figure out what ASM_GENERATE_INTERNAL_LABEL builds as a prefix.  */
@@ -4573,7 +4456,7 @@ ix86_conditional_register_usage (void)
 	fixed_regs[i] = call_used_regs[i] = 1, reg_names[i] = "";
 
   /* If SSE is disabled, squash the registers.  */
-  if (! (TARGET_SSE || TARGET_KNC))
+  if (! TARGET_SSE)
     for (i = 0; i < FIRST_PSEUDO_REGISTER; i++)
       if (TEST_HARD_REG_BIT (reg_class_contents[(int)SSE_REGS], i))
 	fixed_regs[i] = call_used_regs[i] = 1, reg_names[i] = "";
@@ -4585,15 +4468,13 @@ ix86_conditional_register_usage (void)
 	fixed_regs[i] = call_used_regs[i] = 1, reg_names[i] = "";
 
   /* If AVX512F is disabled, squash the registers.  */
-  if (! (TARGET_AVX512F || TARGET_KNC))
+  if (! TARGET_AVX512F)
     {
       for (i = FIRST_EXT_REX_SSE_REG; i <= LAST_EXT_REX_SSE_REG; i++)
 	fixed_regs[i] = call_used_regs[i] = 1, reg_names[i] = "";
 
       for (i = FIRST_MASK_REG; i <= LAST_MASK_REG; i++)
 	fixed_regs[i] = call_used_regs[i] = 1, reg_names[i] = "";
-
-      fixed_regs[MASK2_REG] = 1;
     }
 
   /* If MPX is disabled, squash the registers.  */
@@ -4893,7 +4774,6 @@ ix86_valid_target_attribute_inner_p (tree args, char *p_strings[],
     IX86_ATTR_ISA ("clwb",	OPT_mclwb),
     IX86_ATTR_ISA ("pcommit",	OPT_mpcommit),
     IX86_ATTR_ISA ("mwaitx",	OPT_mmwaitx),
-    IX86_ATTR_ISA ("knc",       OPT_mknc),
 
     /* enum options */
     IX86_ATTR_ENUM ("fpmath=",	OPT_mfpmath_),
@@ -5114,12 +4994,14 @@ ix86_valid_target_attribute_tree (tree args,
       /* If we are using the default tune= or arch=, undo the string assigned,
 	 and use the default.  */
       if (option_strings[IX86_FUNCTION_SPECIFIC_ARCH])
-	opts->x_ix86_arch_string = option_strings[IX86_FUNCTION_SPECIFIC_ARCH];
+	opts->x_ix86_arch_string
+	  = ggc_strdup (option_strings[IX86_FUNCTION_SPECIFIC_ARCH]);
       else if (!orig_arch_specified)
 	opts->x_ix86_arch_string = NULL;
 
       if (option_strings[IX86_FUNCTION_SPECIFIC_TUNE])
-	opts->x_ix86_tune_string = option_strings[IX86_FUNCTION_SPECIFIC_TUNE];
+	opts->x_ix86_tune_string
+	  = ggc_strdup (option_strings[IX86_FUNCTION_SPECIFIC_TUNE]);
       else if (orig_tune_defaulted)
 	opts->x_ix86_tune_string = NULL;
 
@@ -6299,7 +6181,7 @@ ix86_function_arg_regno_p (int regno)
 		    && (regno < FIRST_SSE_REG + SSE_REGPARM_MAX)));
     }
 
-  if ((TARGET_SSE || TARGET_KNC) && SSE_REGNO_P (regno)
+  if (TARGET_SSE && SSE_REGNO_P (regno)
       && (regno < FIRST_SSE_REG + SSE_REGPARM_MAX))
     return true;
 
@@ -6600,7 +6482,7 @@ init_cumulative_args (CUMULATIVE_ARGS *cum,  /* Argument info to initialize */
                    ? X86_64_REGPARM_MAX
                    : X86_64_MS_REGPARM_MAX);
     }
-  if (TARGET_SSE || TARGET_KNC)
+  if (TARGET_SSE)
     {
       cum->sse_nregs = SSE_REGPARM_MAX;
       if (TARGET_64BIT)
@@ -6707,6 +6589,10 @@ type_natural_mode (const_tree type, const CUMULATIVE_ARGS *cum,
 	  && TYPE_VECTOR_SUBPARTS (type) > 1)
 	{
 	  machine_mode innermode = TYPE_MODE (TREE_TYPE (type));
+
+	  /* There are no XFmode vector modes.  */
+	  if (innermode == XFmode)
+	    return mode;
 
 	  if (TREE_CODE (TREE_TYPE (type)) == REAL_TYPE)
 	    mode = MIN_MODE_VECTOR_FLOAT;
@@ -7365,7 +7251,7 @@ construct_container (machine_mode mode, machine_mode orig_mode,
 
   /* We allowed the user to turn off SSE for kernel mode.  Don't crash if
      some less clueful developer tries to use floating-point anyway.  */
-  if (needed_sseregs && !(TARGET_SSE || TARGET_KNC))
+  if (needed_sseregs && !TARGET_SSE)
     {
       if (in_return)
 	{
@@ -8140,8 +8026,7 @@ static bool
 ix86_compat_aligned_value_p (const_tree type)
 {
   machine_mode mode = TYPE_MODE (type);
-  if ((((TARGET_SSE || TARGET_KNC)
-	&& SSE_REG_MODE_P (mode))
+  if (((TARGET_SSE && SSE_REG_MODE_P (mode))
        || mode == TDmode
        || mode == TFmode
        || mode == TCmode)
@@ -8358,7 +8243,7 @@ ix86_function_value_regno_p (const unsigned int regno)
       /* Complex values are returned in %xmm0/%xmm1 pair.  */
     case XMM0_REG:
     case XMM1_REG:
-      return TARGET_SSE || TARGET_KNC;
+      return TARGET_SSE;
 
     case MM0_REG:
       if (TARGET_MACHO || TARGET_64BIT)
@@ -8839,7 +8724,7 @@ setup_incoming_varargs_64 (CUMULATIVE_ARGS *cum)
 
   /* FPR size of varargs save area.  We don't need it if we don't pass
      anything in SSE registers.  */
-  if ((TARGET_SSE || TARGET_KNC) && cfun->va_list_fpr_size)
+  if (TARGET_SSE && cfun->va_list_fpr_size)
     ix86_varargs_fpr_size = X86_64_SSE_REGPARM_MAX * 16;
   else
     ix86_varargs_fpr_size = 0;
@@ -9145,7 +9030,7 @@ ix86_va_start (tree valist, rtx nextarg)
       expand_expr (t, const0_rtx, VOIDmode, EXPAND_NORMAL);
     }
 
-  if ((TARGET_SSE || TARGET_KNC) && cfun->va_list_fpr_size)
+  if (TARGET_SSE && cfun->va_list_fpr_size)
     {
       type = TREE_TYPE (fpr);
       t = build2 (MODIFY_EXPR, type, fpr,
@@ -9683,9 +9568,6 @@ standard_sse_constant_opcode (rtx_insn *insn, rtx x)
   switch (standard_sse_constant_p (x))
     {
     case 1:
-      if (TARGET_KNC)
-	return "vpxorq\t%g0, %g0, %g0";
-
       switch (get_attr_mode (insn))
 	{
 	case MODE_XI:
@@ -9813,6 +9695,10 @@ ix86_frame_pointer_required (void)
   if (TARGET_64BIT_MS_ABI && get_frame_size () > SEH_MAX_FRAME_SIZE)
     return true;
 
+  /* SSE saves require frame-pointer when stack is misaligned.  */
+  if (TARGET_64BIT_MS_ABI && ix86_incoming_stack_boundary < 128)
+    return true;
+  
   /* In ix86_option_override_internal, TARGET_OMIT_LEAF_FRAME_POINTER
      turns off the frame pointer by default.  Turn it back on now if
      we've not got a leaf function.  */
@@ -10089,8 +9975,7 @@ ix86_select_alt_pic_regnum (void)
 /* Return TRUE if we need to save REGNO.  */
 
 static bool
-ix86_save_reg_1 (unsigned int regno, bool maybe_eh_return,
-		 bool maybe_live)
+ix86_save_reg (unsigned int regno, bool maybe_eh_return)
 {
   if (regno == REAL_PIC_OFFSET_TABLE_REGNUM
       && pic_offset_table_rtx)
@@ -10102,8 +9987,7 @@ ix86_save_reg_1 (unsigned int regno, bool maybe_eh_return,
 	  if (!TARGET_64BIT && flag_pic && crtl->profile)
 	    return true;
 	}
-      else if (maybe_live
-	       || df_regs_ever_live_p (REAL_PIC_OFFSET_TABLE_REGNUM)
+      else if (df_regs_ever_live_p (REAL_PIC_OFFSET_TABLE_REGNUM)
 	       || crtl->profile
 	       || crtl->calls_eh_return
 	       || crtl->uses_const_pool
@@ -10129,18 +10013,10 @@ ix86_save_reg_1 (unsigned int regno, bool maybe_eh_return,
       && !cfun->machine->no_drap_save_restore)
     return true;
 
-  return ((maybe_live || df_regs_ever_live_p (regno))
+  return (df_regs_ever_live_p (regno)
 	  && !call_used_regs[regno]
 	  && !fixed_regs[regno]
 	  && (regno != HARD_FRAME_POINTER_REGNUM || !frame_pointer_needed));
-}
-
-/* Return 1 if we need to save REGNO.  */
-
-static int
-ix86_save_reg (unsigned int regno, bool maybe_eh_return)
-{
-  return ix86_save_reg_1 (regno, maybe_eh_return, false);
 }
 
 /* Return number of saved general prupose registers.  */
@@ -10259,18 +10135,6 @@ ix86_compute_frame_layout (struct ix86_frame *frame)
     {
       crtl->preferred_stack_boundary = 128;
       crtl->stack_alignment_needed = 128;
-    }
-  /* preferred_stack_boundary is never updated for call
-     expanded from tls descriptor. Update it here. We don't update it in
-     expand stage because according to the comments before
-     ix86_current_function_calls_tls_descriptor, tls calls may be optimized
-     away.  */
-  else if (ix86_current_function_calls_tls_descriptor
-	   && crtl->preferred_stack_boundary < PREFERRED_STACK_BOUNDARY)
-    {
-      crtl->preferred_stack_boundary = PREFERRED_STACK_BOUNDARY;
-      if (crtl->stack_alignment_needed < PREFERRED_STACK_BOUNDARY)
-	crtl->stack_alignment_needed = PREFERRED_STACK_BOUNDARY;
     }
 
   stack_alignment_needed = crtl->stack_alignment_needed / BITS_PER_UNIT;
@@ -10945,6 +10809,11 @@ ix86_update_stack_boundary (void)
       && cfun->stdarg
       && crtl->stack_alignment_estimated < 128)
     crtl->stack_alignment_estimated = 128;
+
+  /* __tls_get_addr needs to be called with 16-byte aligned stack.  */
+  if (ix86_tls_descriptor_calls_expanded_in_cfun
+      && crtl->preferred_stack_boundary < 128)
+    crtl->preferred_stack_boundary = 128;
 }
 
 /* Handle the TARGET_GET_DRAP_RTX hook.  Return NULL if no DRAP is
@@ -11404,10 +11273,11 @@ ix86_finalize_stack_realign_flags (void)
   unsigned int incoming_stack_boundary
     = (crtl->parm_stack_boundary > ix86_incoming_stack_boundary
        ? crtl->parm_stack_boundary : ix86_incoming_stack_boundary);
-  unsigned int stack_realign = (incoming_stack_boundary
-				< (crtl->is_leaf
-				   ? crtl->max_used_stack_slot_alignment
-				   : crtl->stack_alignment_needed));
+  unsigned int stack_realign
+    = (incoming_stack_boundary
+       < (crtl->is_leaf && !ix86_current_function_calls_tls_descriptor
+	  ? crtl->max_used_stack_slot_alignment
+	  : crtl->stack_alignment_needed));
 
   if (crtl->stack_realign_finalized)
     {
@@ -15616,7 +15486,6 @@ print_reg (rtx x, int code, FILE *file)
    & -- print some in-use local-dynamic symbol name.
    H -- print a memory address offset by 8; used for sse high-parts
    Y -- print condition for XOP pcom* instruction.
-   M -- don't print memory operand size.
    + -- print a branch hint as 'cs' or 'ds' prefix
    ; -- print a semicolon (after prefixes due to bug in older gas).
    ~ -- print "i" if TARGET_AVX2, "f" otherwise.
@@ -16156,10 +16025,6 @@ ix86_print_operand (FILE *file, rtx x, int code)
 	    fputs ("gs", file);
 	  return;
 
-	case 'M':
-	  /* Skip memory operand size.  */
-	  break;
-
 	case '~':
 	  putc (TARGET_AVX2 ? 'i' : 'f', file);
 	  return;
@@ -16186,7 +16051,7 @@ ix86_print_operand (FILE *file, rtx x, int code)
     {
       /* No `byte ptr' prefix for call instructions or BLKmode operands.  */
       if (ASSEMBLER_DIALECT == ASM_INTEL && code != 'X' && code != 'P'
-	  && code != 'M' && GET_MODE (x) != BLKmode)
+	  && GET_MODE (x) != BLKmode)
 	{
 	  const char * size;
 	  switch (GET_MODE_SIZE (GET_MODE (x)))
@@ -17573,119 +17438,6 @@ maybe_get_pool_constant (rtx x)
   return NULL_RTX;
 }
 
-/* Load CONST_INT into MASK register.  */
-
-void
-ix86_split_load_mask_reg (rtx insn, rtx mask, rtx const_int)
-{
-  enum machine_mode mode = GET_MODE (mask);
-  rtx scratch = NULL_RTX;
-  unsigned int regno;
-  basic_block bb = BLOCK_FOR_INSN (insn);
-
-  /* Try to find a scratch register.  */
-  for (regno = 0; regno < FIRST_PSEUDO_REGISTER; regno++)
-    if (GENERAL_REGNO_P (regno)
-	&& !REGNO_REG_SET_P (DF_LR_IN (bb), regno)
-	&& !ix86_save_reg_1 (regno, true, true))
-      {
-	rtx_insn *next;
-
-	/* REGNO is dead when entering this basic block.  */
-	for (next = BB_HEAD (bb); next != insn; next = NEXT_INSN (next))
-	  if (NONDEBUG_INSN_P (next))
-	    {
-	      df_ref *def;
-	      for (def = &DF_INSN_DEFS (next); *def; def++)
-		if (DF_REF_TYPE (*def) == DF_REF_REG_DEF
-		    && !(DF_REF_FLAGS (*def)
-			 & (DF_REF_MUST_CLOBBER | DF_REF_MAY_CLOBBER))
-		    && !DF_REF_IS_ARTIFICIAL (*def)
-		    && regno == DF_REF_REGNO (*def))
-		  break;
-	    }
-
-	/* Use REGNO as scratch register if it isn't set before
-	   INSN.  */
-	if (next == insn)
-	  {
-	    scratch = gen_rtx_REG (mode, regno);
-	    break;
-	  }
-      }
-
-  if (scratch)
-    {
-      emit_move_insn (scratch, const_int);
-      emit_move_insn (mask, scratch);
-    }
-  else
-    {
-      /* Use AX_REG for scratch register if we can't find one.  */
-      rtx save = gen_rtx_REG (word_mode, AX_REG);
-      scratch = gen_rtx_REG (mode, AX_REG);
-      emit_insn (gen_push (save));
-      emit_move_insn (scratch, const_int);
-      emit_move_insn (mask, scratch);
-      emit_insn (gen_pop (save));
-    }
-}
-
-/* KNC scalar store expander for vector register.  For 32/64 bit, we
-   can simply store first element (mask 1).  For 128 bit, we can store
-   first 2 elements (mask 3) since 128 bit mememory is 128 bit aligned.
-
-   If SCRATCH register is NULL, allocate a hard register for scratch
-   register.  */
-
-void
-ix86_expand_knc_store (rtx dst, rtx src, rtx mask, rtx scratch)
-{
-  enum machine_mode mode = GET_MODE (dst);
-  rtx store_mask;
-  rtx (*knc_mask_store) (rtx, rtx, rtx);
-
-  if (mode == TImode || mode == TFmode)
-    store_mask = GEN_INT (0x3);
-  else
-    store_mask = CONST1_RTX (HImode);
-
-  if (scratch)
-    {
-      emit_move_insn (scratch, store_mask);
-      emit_move_insn (mask, scratch);
-    }
-  else
-    emit_insn (gen_knc_load_mask_reg_hi (mask, store_mask));
-
-  switch (mode)
-    {
-    case SImode:
-      knc_mask_store = gen_knc_storesi;
-      break;
-    case DImode:
-      knc_mask_store = gen_knc_storedi;
-      break;
-    case TImode:
-      knc_mask_store = gen_knc_storeti;
-      break;
-    case SFmode:
-      knc_mask_store = gen_knc_storesf;
-      break;
-    case DFmode:
-      knc_mask_store = gen_knc_storedf;
-      break;
-    case TFmode:
-      knc_mask_store = gen_knc_storetf;
-      break;
-    default:
-      gcc_unreachable ();
-      break;
-    }
-
-  emit_insn (knc_mask_store (dst, src, mask));
-}
-
 void
 ix86_expand_move (machine_mode mode, rtx operands[])
 {
@@ -17694,64 +17446,6 @@ ix86_expand_move (machine_mode mode, rtx operands[])
 
   op0 = operands[0];
   op1 = operands[1];
-
-  if (mode == DImode
-      && TARGET_KNC
-      && (REG_P (op0)
-	  || (GET_CODE (op0) == SUBREG && REG_P (SUBREG_REG (op0))))
-      && MEM_P (op1)
-      && MEM_ALIGN (op1) < GET_MODE_ALIGNMENT (DImode)
-      && MEM_ALIGN (op1) == GET_MODE_ALIGNMENT (SImode)
-      && can_create_pseudo_p ())
-    {
-      /* A SCmode variable with 4 byte alignment may be loaded into
-	 vector register in DImode, which requires 8 byte alignment.
-	 We generate a MIC misaligned load with 1 scratch integer
-	 register and 1 scratch mask register to handle misaligned
-	 DImode load/store for vector register.  We will split it
-	 after reload is completed.  */
-      //emit_insn (gen_knc_load_misalign_di (op0, op1));
-      //return;
-    }
-
-  if (TARGET_KNC
-      && (mode == SFmode || mode == DFmode)
-      && ((REG_P (op0)
-	   && MEM_P (op1)
-	   && MEM_ALIGN (op1) < GET_MODE_ALIGNMENT (mode))
-	  || (REG_P (op1)
-	      && MEM_P (op0)
-	      && MEM_ALIGN (op0) < GET_MODE_ALIGNMENT (mode)))
-      && can_create_pseudo_p ())
-    {
-      if (mode == SFmode)
-	emit_insn (gen_movmisalignsf (op0, op1));
-      else
-	emit_insn (gen_movmisaligndf (op0, op1));
-      return;
-    }
-
-  if (TARGET_KNC
-      && (mode == SImode
-	  || mode == DImode
-	  || mode == TImode
-	  || mode == SFmode
-	  || mode == DFmode
-	  || mode == TFmode)
-      && (SSE_REG_P (op1)
-	  || (GET_CODE (op1) == SUBREG && SSE_REG_P (SUBREG_REG (op1))))
-      && MEM_P (op0))
-    {
-      if (can_create_pseudo_p ())
-	ix86_expand_knc_store (op0, op1,
-			       gen_rtx_REG (HImode, MASK1_REG),
-			       gen_reg_rtx (HImode));
-      else
-	ix86_expand_knc_store (op0, op1,
-			       gen_rtx_REG (HImode, MASK2_REG),
-			       NULL_RTX);
-      return;
-    }
 
   if (GET_CODE (op1) == SYMBOL_REF)
     {
@@ -17853,7 +17547,7 @@ ix86_expand_move (machine_mode mode, rtx operands[])
 	  && (PUSH_ROUNDING (GET_MODE_SIZE (mode)) != GET_MODE_SIZE (mode)
 	      || !push_operand (op0, mode))
 	  && MEM_P (op1))
-	  op1 = force_reg (mode, op1);
+	op1 = force_reg (mode, op1);
 
       if (push_operand (op0, mode)
 	  && ! general_no_elim_operand (op1, mode))
@@ -17886,84 +17580,9 @@ ix86_expand_move (machine_mode mode, rtx operands[])
 	      return;
 	    }
 	}
-
-      if (TARGET_KNC
-	  && (mode == SFmode || mode == DFmode)
-	  && ((REG_P (op0)
-	       && MEM_P (op1)
-	       && MEM_ALIGN (op1) < GET_MODE_ALIGNMENT (mode))
-	      || (REG_P (op1)
-		  && MEM_P (op0)
-		  && MEM_ALIGN (op0) < GET_MODE_ALIGNMENT (mode)))
-	  && can_create_pseudo_p ())
-	{
-	  if (mode == SFmode)
-	    emit_insn (gen_movmisalignsf (op0, op1));
-	  else
-	    emit_insn (gen_movmisaligndf (op0, op1));
-	  return;
-	}
     }
 
   emit_insn (gen_rtx_SET (VOIDmode, op0, op1));
-}
-
-void
-ix86_expand_move_misalign (enum machine_mode mode, rtx operands[])
-{
-  rtx temp, mem;
-  enum machine_mode mem_mode;
-
-  /* Generate GPR load/store directly.  */
-  if (GENERAL_REG_P (operands[0]) || GENERAL_REG_P (operands[1]))
-    {
-      emit_move_insn (operands[0], operands[1]);
-      return;
-    }
-
-  /* Move the first 4/8 bytes.  */
-  mem_mode = GET_MODE (operands[3]);
-  temp = adjust_address (operands[2], mem_mode, 0);
-  if (MEM_P (operands[0]))
-    {
-      if (TARGET_KNC)
-	ix86_expand_knc_store (operands[2], operands[1],
-			       gen_rtx_REG (HImode, MASK2_REG),
-			       gen_rtx_REG (HImode,
-					    REGNO (operands[3])));
-      else
-	emit_move_insn (operands[2], operands[1]);
-      mem = adjust_address (operands[0], mem_mode, 0);
-      emit_move_insn (operands[3], temp);
-      emit_move_insn (mem, operands[3]);
-    }
-  else
-    {
-      mem = adjust_address (operands[1], mem_mode, 0);
-      emit_move_insn (operands[3], mem);
-      emit_move_insn (temp, operands[3]);
-    }
-
-  if (mode == TFmode)
-    {
-      /* Move the next 8 bytes.  */
-      temp = adjust_address (operands[2], mem_mode, 8);
-      if (MEM_P (operands[0]))
-	{
-	  mem = adjust_address (operands[0], mem_mode, 8);
-	  emit_move_insn (operands[3], temp);
-	  emit_move_insn (mem, operands[3]);
-	}
-      else
-	{
-	  mem = adjust_address (operands[1], mem_mode, 8);
-	  emit_move_insn (operands[3], mem);
-	  emit_move_insn (temp, operands[3]);
-	}
-    }
-
-  if (!MEM_P (operands[0]))
-    emit_move_insn (operands[0], operands[2]);
 }
 
 void
@@ -20655,7 +20274,7 @@ ix86_prepare_fp_compare_args (enum rtx_code code, rtx *pop0, rtx *pop1)
   machine_mode fpcmp_mode = ix86_fp_compare_mode (code);
   rtx op0 = *pop0, op1 = *pop1;
   machine_mode op_mode = GET_MODE (op0);
-  int is_sse = (!TARGET_KNC) && (TARGET_SSE_MATH && SSE_FLOAT_MODE_P (op_mode));
+  int is_sse = TARGET_SSE_MATH && SSE_FLOAT_MODE_P (op_mode);
 
   /* All of the unordered compare instructions only work on registers.
      The same is true of the fcomi compare instructions.  The XFmode
@@ -22130,9 +21749,6 @@ ix86_expand_fp_movcc (rtx operands[])
   rtx tmp, compare_op;
   rtx op0 = XEXP (operands[1], 0);
   rtx op1 = XEXP (operands[1], 1);
-
-  if (TARGET_KNC)
-    return false;
 
   if (TARGET_SSE_MATH && SSE_FLOAT_MODE_P (mode))
     {
@@ -24765,7 +24381,7 @@ expand_small_movmem_or_setmem (rtx destmem, rtx srcmem,
        if (DYNAMIC_CHECK)
 	 Round COUNT down to multiple of SIZE
        << optional caller supplied zero size guard is here >>
-       << optional caller suppplied dynamic check is here >>
+       << optional caller supplied dynamic check is here >>
        << caller supplied main copy loop is here >>
      }
    done_label:
@@ -24939,8 +24555,8 @@ expand_set_or_movmem_prologue_epilogue_by_misaligned_moves (rtx destmem, rtx src
       else
 	*min_size = 0;
 
-      /* Our loops always round down the bock size, but for dispatch to library
-	 we need precise value.  */
+      /* Our loops always round down the block size, but for dispatch to
+         library we need precise value.  */
       if (dynamic_check)
 	*count = expand_simple_binop (GET_MODE (*count), AND, *count,
 				      GEN_INT (-size), *count, 1, OPTAB_DIRECT);
@@ -25059,9 +24675,10 @@ alg_usable_p (enum stringop_alg alg, bool memset)
 static enum stringop_alg
 decide_alg (HOST_WIDE_INT count, HOST_WIDE_INT expected_size,
 	    unsigned HOST_WIDE_INT min_size, unsigned HOST_WIDE_INT max_size,
-	    bool memset, bool zero_memset, int *dynamic_check, bool *noalign)
+	    bool memset, bool zero_memset, int *dynamic_check, bool *noalign,
+	    bool recur)
 {
-  const struct stringop_algs * algs;
+  const struct stringop_algs *algs;
   bool optimize_for_speed;
   int max = 0;
   const struct processor_costs *cost;
@@ -25095,7 +24712,7 @@ decide_alg (HOST_WIDE_INT count, HOST_WIDE_INT expected_size,
       any_alg_usable_p |= usable;
 
       if (candidate != libcall && candidate && usable)
-	  max = algs->size[i].max;
+	max = algs->size[i].max;
     }
 
   /* If expected size is not known but max size is small enough
@@ -25105,7 +24722,7 @@ decide_alg (HOST_WIDE_INT count, HOST_WIDE_INT expected_size,
       && expected_size == -1)
     expected_size = min_size / 2 + max_size / 2;
 
-  /* If user specified the algorithm, honnor it if possible.  */
+  /* If user specified the algorithm, honor it if possible.  */
   if (ix86_stringop_alg != no_stringop
       && alg_usable_p (ix86_stringop_alg, memset))
     return ix86_stringop_alg;
@@ -25180,21 +24797,20 @@ decide_alg (HOST_WIDE_INT count, HOST_WIDE_INT expected_size,
 	  || !alg_usable_p (algs->unknown_size, memset)))
     {
       enum stringop_alg alg;
+      HOST_WIDE_INT new_expected_size = (max > 0 ? max : 4096) / 2;
 
-      /* If there aren't any usable algorithms, then recursing on
-         smaller sizes isn't going to find anything.  Just return the
-         simple byte-at-a-time copy loop.  */
-      if (!any_alg_usable_p)
-        {
-          /* Pick something reasonable.  */
-          if (TARGET_INLINE_STRINGOPS_DYNAMICALLY)
-            *dynamic_check = 128;
-          return loop_1_byte;
-        }
-      if (max <= 0)
-	max = 4096;
-      alg = decide_alg (count, max / 2, min_size, max_size, memset,
-			zero_memset, dynamic_check, noalign);
+      /* If there aren't any usable algorithms or if recursing already,
+	 then recursing on smaller sizes or same size isn't going to
+	 find anything.  Just return the simple byte-at-a-time copy loop.  */
+      if (!any_alg_usable_p || recur)
+	{
+	  /* Pick something reasonable.  */
+	  if (TARGET_INLINE_STRINGOPS_DYNAMICALLY && !recur)
+	    *dynamic_check = 128;
+	  return loop_1_byte;
+	}
+      alg = decide_alg (count, new_expected_size, min_size, max_size, memset,
+			zero_memset, dynamic_check, noalign, true);
       gcc_assert (*dynamic_check == -1);
       if (TARGET_INLINE_STRINGOPS_DYNAMICALLY)
 	*dynamic_check = max;
@@ -25450,7 +25066,7 @@ ix86_expand_set_or_movmem (rtx dst, rtx src, rtx count_exp, rtx val_exp,
   alg = decide_alg (count, expected_size, min_size, probable_max_size,
 		    issetmem,
 		    issetmem && val_exp == const0_rtx,
-		    &dynamic_check, &noalign);
+		    &dynamic_check, &noalign, false);
   if (alg == libcall)
     return false;
   gcc_assert (alg != no_stringop);
@@ -25517,6 +25133,13 @@ ix86_expand_set_or_movmem (rtx dst, rtx src, rtx count_exp, rtx val_exp,
     }
   size_needed = GET_MODE_SIZE (move_mode) * unroll_factor;
   epilogue_size_needed = size_needed;
+
+  /* If we are going to call any library calls conditionally, make sure any
+     pending stack adjustment happen before the first conditional branch,
+     otherwise they will be emitted before the library call only and won't
+     happen from the other branches.  */
+  if (dynamic_check != -1)
+    do_pending_stack_adjust ();
 
   desired_align = decide_alignment (align, alg, expected_size, move_mode);
   if (!TARGET_ALIGN_STRINGOPS || noalign)
@@ -31200,6 +30823,14 @@ def_builtin (HOST_WIDE_INT mask, const char *name,
     {
       ix86_builtins_isa[(int) code].isa = mask;
 
+      /* OPTION_MASK_ISA_AVX512VL has special meaning. Despite of generic case,
+	 where any bit set means that built-in is enable, this bit must be *and-ed*
+	 with another one. E.g.: OPTION_MASK_ISA_AVX512DQ | OPTION_MASK_ISA_AVX512VL
+	 means that *both* cpuid bits must be set for the built-in to be available.
+	 Handle this here.  */
+      if (mask & ix86_isa_flags & OPTION_MASK_ISA_AVX512VL)
+	  mask &= ~OPTION_MASK_ISA_AVX512VL;
+
       mask &= ~OPTION_MASK_ISA_64BIT;
       if (mask == 0
 	  || (mask & ix86_isa_flags) != 0
@@ -31531,9 +31162,9 @@ static const struct builtin_description bdesc_special_args[] =
   { OPTION_MASK_ISA_LWP, CODE_FOR_lwp_llwpcb, "__builtin_ia32_llwpcb", IX86_BUILTIN_LLWPCB, UNKNOWN, (int) VOID_FTYPE_PVOID },
   { OPTION_MASK_ISA_LWP, CODE_FOR_lwp_slwpcb, "__builtin_ia32_slwpcb", IX86_BUILTIN_SLWPCB, UNKNOWN, (int) PVOID_FTYPE_VOID },
   { OPTION_MASK_ISA_LWP, CODE_FOR_lwp_lwpvalsi3, "__builtin_ia32_lwpval32", IX86_BUILTIN_LWPVAL32, UNKNOWN, (int) VOID_FTYPE_UINT_UINT_UINT },
-  { OPTION_MASK_ISA_LWP, CODE_FOR_lwp_lwpvaldi3, "__builtin_ia32_lwpval64", IX86_BUILTIN_LWPVAL64, UNKNOWN, (int) VOID_FTYPE_UINT64_UINT_UINT },
+  { OPTION_MASK_ISA_LWP | OPTION_MASK_ISA_64BIT, CODE_FOR_lwp_lwpvaldi3, "__builtin_ia32_lwpval64", IX86_BUILTIN_LWPVAL64, UNKNOWN, (int) VOID_FTYPE_UINT64_UINT_UINT },
   { OPTION_MASK_ISA_LWP, CODE_FOR_lwp_lwpinssi3, "__builtin_ia32_lwpins32", IX86_BUILTIN_LWPINS32, UNKNOWN, (int) UCHAR_FTYPE_UINT_UINT_UINT },
-  { OPTION_MASK_ISA_LWP, CODE_FOR_lwp_lwpinsdi3, "__builtin_ia32_lwpins64", IX86_BUILTIN_LWPINS64, UNKNOWN, (int) UCHAR_FTYPE_UINT64_UINT_UINT },
+  { OPTION_MASK_ISA_LWP | OPTION_MASK_ISA_64BIT, CODE_FOR_lwp_lwpinsdi3, "__builtin_ia32_lwpins64", IX86_BUILTIN_LWPINS64, UNKNOWN, (int) UCHAR_FTYPE_UINT64_UINT_UINT },
 
   /* FSGSBASE */
   { OPTION_MASK_ISA_FSGSBASE | OPTION_MASK_ISA_64BIT, CODE_FOR_rdfsbasesi, "__builtin_ia32_rdfsbase32", IX86_BUILTIN_RDFSBASE32, UNKNOWN, (int) UNSIGNED_FTYPE_VOID },
@@ -32464,12 +32095,12 @@ static const struct builtin_description bdesc_args[] =
 
   /* BMI */
   { OPTION_MASK_ISA_BMI, CODE_FOR_bmi_bextr_si, "__builtin_ia32_bextr_u32", IX86_BUILTIN_BEXTR32, UNKNOWN, (int) UINT_FTYPE_UINT_UINT },
-  { OPTION_MASK_ISA_BMI, CODE_FOR_bmi_bextr_di, "__builtin_ia32_bextr_u64", IX86_BUILTIN_BEXTR64, UNKNOWN, (int) UINT64_FTYPE_UINT64_UINT64 },
+  { OPTION_MASK_ISA_BMI | OPTION_MASK_ISA_64BIT, CODE_FOR_bmi_bextr_di, "__builtin_ia32_bextr_u64", IX86_BUILTIN_BEXTR64, UNKNOWN, (int) UINT64_FTYPE_UINT64_UINT64 },
   { OPTION_MASK_ISA_BMI, CODE_FOR_ctzhi2,       "__builtin_ctzs",           IX86_BUILTIN_CTZS,    UNKNOWN, (int) UINT16_FTYPE_UINT16 },
 
   /* TBM */
   { OPTION_MASK_ISA_TBM, CODE_FOR_tbm_bextri_si, "__builtin_ia32_bextri_u32", IX86_BUILTIN_BEXTRI32, UNKNOWN, (int) UINT_FTYPE_UINT_UINT },
-  { OPTION_MASK_ISA_TBM, CODE_FOR_tbm_bextri_di, "__builtin_ia32_bextri_u64", IX86_BUILTIN_BEXTRI64, UNKNOWN, (int) UINT64_FTYPE_UINT64_UINT64 },
+  { OPTION_MASK_ISA_TBM | OPTION_MASK_ISA_64BIT, CODE_FOR_tbm_bextri_di, "__builtin_ia32_bextri_u64", IX86_BUILTIN_BEXTRI64, UNKNOWN, (int) UINT64_FTYPE_UINT64_UINT64 },
 
   /* F16C */
   { OPTION_MASK_ISA_F16C, CODE_FOR_vcvtph2ps, "__builtin_ia32_vcvtph2ps", IX86_BUILTIN_CVTPH2PS, UNKNOWN, (int) V4SF_FTYPE_V8HI },
@@ -32479,11 +32110,11 @@ static const struct builtin_description bdesc_args[] =
 
   /* BMI2 */
   { OPTION_MASK_ISA_BMI2, CODE_FOR_bmi2_bzhi_si3, "__builtin_ia32_bzhi_si", IX86_BUILTIN_BZHI32, UNKNOWN, (int) UINT_FTYPE_UINT_UINT },
-  { OPTION_MASK_ISA_BMI2, CODE_FOR_bmi2_bzhi_di3, "__builtin_ia32_bzhi_di", IX86_BUILTIN_BZHI64, UNKNOWN, (int) UINT64_FTYPE_UINT64_UINT64 },
+  { OPTION_MASK_ISA_BMI2 | OPTION_MASK_ISA_64BIT, CODE_FOR_bmi2_bzhi_di3, "__builtin_ia32_bzhi_di", IX86_BUILTIN_BZHI64, UNKNOWN, (int) UINT64_FTYPE_UINT64_UINT64 },
   { OPTION_MASK_ISA_BMI2, CODE_FOR_bmi2_pdep_si3, "__builtin_ia32_pdep_si", IX86_BUILTIN_PDEP32, UNKNOWN, (int) UINT_FTYPE_UINT_UINT },
-  { OPTION_MASK_ISA_BMI2, CODE_FOR_bmi2_pdep_di3, "__builtin_ia32_pdep_di", IX86_BUILTIN_PDEP64, UNKNOWN, (int) UINT64_FTYPE_UINT64_UINT64 },
+  { OPTION_MASK_ISA_BMI2 | OPTION_MASK_ISA_64BIT, CODE_FOR_bmi2_pdep_di3, "__builtin_ia32_pdep_di", IX86_BUILTIN_PDEP64, UNKNOWN, (int) UINT64_FTYPE_UINT64_UINT64 },
   { OPTION_MASK_ISA_BMI2, CODE_FOR_bmi2_pext_si3, "__builtin_ia32_pext_si", IX86_BUILTIN_PEXT32, UNKNOWN, (int) UINT_FTYPE_UINT_UINT },
-  { OPTION_MASK_ISA_BMI2, CODE_FOR_bmi2_pext_di3, "__builtin_ia32_pext_di", IX86_BUILTIN_PEXT64, UNKNOWN, (int) UINT64_FTYPE_UINT64_UINT64 },
+  { OPTION_MASK_ISA_BMI2 | OPTION_MASK_ISA_64BIT, CODE_FOR_bmi2_pext_di3, "__builtin_ia32_pext_di", IX86_BUILTIN_PEXT64, UNKNOWN, (int) UINT64_FTYPE_UINT64_UINT64 },
 
   /* AVX512F */
   { OPTION_MASK_ISA_AVX512F, CODE_FOR_avx512f_si512_256si, "__builtin_ia32_si512_256si", IX86_BUILTIN_SI512_SI256, UNKNOWN, (int) V16SI_FTYPE_V8SI },
@@ -32861,9 +32492,9 @@ static const struct builtin_description bdesc_args[] =
   { OPTION_MASK_ISA_AVX512BW | OPTION_MASK_ISA_AVX512VL, CODE_FOR_avx512vl_permvarv16hi_mask, "__builtin_ia32_permvarhi256_mask", IX86_BUILTIN_VPERMVARHI256_MASK, UNKNOWN, (int) V16HI_FTYPE_V16HI_V16HI_V16HI_HI },
   { OPTION_MASK_ISA_AVX512BW | OPTION_MASK_ISA_AVX512VL, CODE_FOR_avx512vl_permvarv8hi_mask, "__builtin_ia32_permvarhi128_mask", IX86_BUILTIN_VPERMVARHI128_MASK, UNKNOWN, (int) V8HI_FTYPE_V8HI_V8HI_V8HI_QI },
   { OPTION_MASK_ISA_AVX512BW | OPTION_MASK_ISA_AVX512VL, CODE_FOR_avx512vl_vpermt2varv16hi3_mask, "__builtin_ia32_vpermt2varhi256_mask", IX86_BUILTIN_VPERMT2VARHI256, UNKNOWN, (int) V16HI_FTYPE_V16HI_V16HI_V16HI_HI },
-  { OPTION_MASK_ISA_AVX512BW | OPTION_MASK_ISA_AVX512BW | OPTION_MASK_ISA_AVX512VL, CODE_FOR_avx512vl_vpermt2varv16hi3_maskz, "__builtin_ia32_vpermt2varhi256_maskz", IX86_BUILTIN_VPERMT2VARHI256_MASKZ, UNKNOWN, (int) V16HI_FTYPE_V16HI_V16HI_V16HI_HI },
+  { OPTION_MASK_ISA_AVX512BW | OPTION_MASK_ISA_AVX512VL, CODE_FOR_avx512vl_vpermt2varv16hi3_maskz, "__builtin_ia32_vpermt2varhi256_maskz", IX86_BUILTIN_VPERMT2VARHI256_MASKZ, UNKNOWN, (int) V16HI_FTYPE_V16HI_V16HI_V16HI_HI },
   { OPTION_MASK_ISA_AVX512BW | OPTION_MASK_ISA_AVX512VL, CODE_FOR_avx512vl_vpermt2varv8hi3_mask, "__builtin_ia32_vpermt2varhi128_mask", IX86_BUILTIN_VPERMT2VARHI128, UNKNOWN, (int) V8HI_FTYPE_V8HI_V8HI_V8HI_QI },
-  { OPTION_MASK_ISA_AVX512BW | OPTION_MASK_ISA_AVX512BW | OPTION_MASK_ISA_AVX512VL, CODE_FOR_avx512vl_vpermt2varv8hi3_maskz, "__builtin_ia32_vpermt2varhi128_maskz", IX86_BUILTIN_VPERMT2VARHI128_MASKZ, UNKNOWN, (int) V8HI_FTYPE_V8HI_V8HI_V8HI_QI },
+  { OPTION_MASK_ISA_AVX512BW | OPTION_MASK_ISA_AVX512VL, CODE_FOR_avx512vl_vpermt2varv8hi3_maskz, "__builtin_ia32_vpermt2varhi128_maskz", IX86_BUILTIN_VPERMT2VARHI128_MASKZ, UNKNOWN, (int) V8HI_FTYPE_V8HI_V8HI_V8HI_QI },
   { OPTION_MASK_ISA_AVX512BW | OPTION_MASK_ISA_AVX512VL, CODE_FOR_avx512vl_vpermi2varv16hi3_mask, "__builtin_ia32_vpermi2varhi256_mask", IX86_BUILTIN_VPERMI2VARHI256, UNKNOWN, (int) V16HI_FTYPE_V16HI_V16HI_V16HI_HI },
   { OPTION_MASK_ISA_AVX512BW | OPTION_MASK_ISA_AVX512VL, CODE_FOR_avx512vl_vpermi2varv8hi3_mask, "__builtin_ia32_vpermi2varhi128_mask", IX86_BUILTIN_VPERMI2VARHI128, UNKNOWN, (int) V8HI_FTYPE_V8HI_V8HI_V8HI_QI },
   { OPTION_MASK_ISA_AVX512VL, CODE_FOR_rcp14v4df_mask, "__builtin_ia32_rcp14pd256_mask", IX86_BUILTIN_RCP14PD256, UNKNOWN, (int) V4DF_FTYPE_V4DF_V4DF_QI },
@@ -33578,9 +33209,9 @@ static const struct builtin_description bdesc_args[] =
   { OPTION_MASK_ISA_AVX512VBMI | OPTION_MASK_ISA_AVX512VL, CODE_FOR_avx512vl_permvarv32qi_mask, "__builtin_ia32_permvarqi256_mask", IX86_BUILTIN_VPERMVARQI256_MASK, UNKNOWN, (int) V32QI_FTYPE_V32QI_V32QI_V32QI_SI },
   { OPTION_MASK_ISA_AVX512VBMI | OPTION_MASK_ISA_AVX512VL, CODE_FOR_avx512vl_permvarv16qi_mask, "__builtin_ia32_permvarqi128_mask", IX86_BUILTIN_VPERMVARQI128_MASK, UNKNOWN, (int) V16QI_FTYPE_V16QI_V16QI_V16QI_HI },
   { OPTION_MASK_ISA_AVX512VBMI | OPTION_MASK_ISA_AVX512VL, CODE_FOR_avx512vl_vpermt2varv32qi3_mask, "__builtin_ia32_vpermt2varqi256_mask", IX86_BUILTIN_VPERMT2VARQI256, UNKNOWN, (int) V32QI_FTYPE_V32QI_V32QI_V32QI_SI },
-  { OPTION_MASK_ISA_AVX512VBMI | OPTION_MASK_ISA_AVX512VBMI | OPTION_MASK_ISA_AVX512VL, CODE_FOR_avx512vl_vpermt2varv32qi3_maskz, "__builtin_ia32_vpermt2varqi256_maskz", IX86_BUILTIN_VPERMT2VARQI256_MASKZ, UNKNOWN, (int) V32QI_FTYPE_V32QI_V32QI_V32QI_SI },
+  { OPTION_MASK_ISA_AVX512VBMI | OPTION_MASK_ISA_AVX512VL, CODE_FOR_avx512vl_vpermt2varv32qi3_maskz, "__builtin_ia32_vpermt2varqi256_maskz", IX86_BUILTIN_VPERMT2VARQI256_MASKZ, UNKNOWN, (int) V32QI_FTYPE_V32QI_V32QI_V32QI_SI },
   { OPTION_MASK_ISA_AVX512VBMI | OPTION_MASK_ISA_AVX512VL, CODE_FOR_avx512vl_vpermt2varv16qi3_mask, "__builtin_ia32_vpermt2varqi128_mask", IX86_BUILTIN_VPERMT2VARQI128, UNKNOWN, (int) V16QI_FTYPE_V16QI_V16QI_V16QI_HI },
-  { OPTION_MASK_ISA_AVX512VBMI | OPTION_MASK_ISA_AVX512VBMI | OPTION_MASK_ISA_AVX512VL, CODE_FOR_avx512vl_vpermt2varv16qi3_maskz, "__builtin_ia32_vpermt2varqi128_maskz", IX86_BUILTIN_VPERMT2VARQI128_MASKZ, UNKNOWN, (int) V16QI_FTYPE_V16QI_V16QI_V16QI_HI },
+  { OPTION_MASK_ISA_AVX512VBMI | OPTION_MASK_ISA_AVX512VL, CODE_FOR_avx512vl_vpermt2varv16qi3_maskz, "__builtin_ia32_vpermt2varqi128_maskz", IX86_BUILTIN_VPERMT2VARQI128_MASKZ, UNKNOWN, (int) V16QI_FTYPE_V16QI_V16QI_V16QI_HI },
   { OPTION_MASK_ISA_AVX512VBMI | OPTION_MASK_ISA_AVX512VL, CODE_FOR_avx512vl_vpermi2varv32qi3_mask, "__builtin_ia32_vpermi2varqi256_mask", IX86_BUILTIN_VPERMI2VARQI256, UNKNOWN, (int) V32QI_FTYPE_V32QI_V32QI_V32QI_SI },
   { OPTION_MASK_ISA_AVX512VBMI | OPTION_MASK_ISA_AVX512VL, CODE_FOR_avx512vl_vpermi2varv16qi3_mask, "__builtin_ia32_vpermi2varqi128_mask", IX86_BUILTIN_VPERMI2VARQI128, UNKNOWN, (int) V16QI_FTYPE_V16QI_V16QI_V16QI_HI },
 };
@@ -34251,12 +33882,10 @@ ix86_init_mmx_sse_builtins (void)
       def_builtin_const (d->mask, d->name, ftype, d->code);
     }
 
-  /* SSE or KNC */
-  def_builtin ((OPTION_MASK_ISA_SSE
-		| OPTION_MASK_ISA_KNC), "__builtin_ia32_ldmxcsr",
+  /* SSE */
+  def_builtin (OPTION_MASK_ISA_SSE, "__builtin_ia32_ldmxcsr",
 	       VOID_FTYPE_UNSIGNED, IX86_BUILTIN_LDMXCSR);
-  def_builtin ((OPTION_MASK_ISA_SSE
-		| OPTION_MASK_ISA_KNC), "__builtin_ia32_stmxcsr",
+  def_builtin (OPTION_MASK_ISA_SSE, "__builtin_ia32_stmxcsr",
 	       UNSIGNED_FTYPE_VOID, IX86_BUILTIN_STMXCSR);
 
   /* SSE or 3DNow!A */
@@ -38648,7 +38277,11 @@ ix86_expand_special_args_builtin (const struct builtin_description *d,
       memory = 0;
       break;
     case VOID_FTYPE_PV8DF_V8DF_QI:
+    case VOID_FTYPE_PV4DF_V4DF_QI:
+    case VOID_FTYPE_PV2DF_V2DF_QI:
     case VOID_FTYPE_PV16SF_V16SF_HI:
+    case VOID_FTYPE_PV8SF_V8SF_QI:
+    case VOID_FTYPE_PV4SF_V4SF_QI:
     case VOID_FTYPE_PV8DI_V8DI_QI:
     case VOID_FTYPE_PV4DI_V4DI_QI:
     case VOID_FTYPE_PV2DI_V2DI_QI:
@@ -38708,10 +38341,6 @@ ix86_expand_special_args_builtin (const struct builtin_description *d,
     case VOID_FTYPE_PV16QI_V16QI_HI:
     case VOID_FTYPE_PV32QI_V32QI_SI:
     case VOID_FTYPE_PV64QI_V64QI_DI:
-    case VOID_FTYPE_PV4DF_V4DF_QI:
-    case VOID_FTYPE_PV2DF_V2DF_QI:
-    case VOID_FTYPE_PV8SF_V8SF_QI:
-    case VOID_FTYPE_PV4SF_V4SF_QI:
       nargs = 2;
       klass = store;
       /* Reserve memory operand for target.  */
@@ -40648,13 +40277,12 @@ rdseed_step:
 
       op0 = fixup_modeless_constant (op0, mode0);
 
-      if (GET_MODE (op0) == mode0
-	  || (GET_MODE (op0) == VOIDmode && op0 != constm1_rtx))
+      if (GET_MODE (op0) == mode0 || GET_MODE (op0) == VOIDmode)
 	{
 	  if (!insn_data[icode].operand[0].predicate (op0, mode0))
 	    op0 = copy_to_mode_reg (mode0, op0);
 	}
-      else if (op0 != constm1_rtx)
+      else
 	{
 	  op0 = copy_to_reg (op0);
 	  op0 = simplify_gen_subreg (mode0, op0, GET_MODE (op0), 0);
@@ -41974,7 +41602,7 @@ ix86_preferred_output_reload_class (rtx x, reg_class_t regclass)
   if (TARGET_SSE_MATH && SSE_FLOAT_MODE_P (mode))
     return MAYBE_SSE_CLASS_P (regclass) ? ALL_SSE_REGS : NO_REGS;
 
-  if ((!TARGET_KNC) && X87_FLOAT_MODE_P (mode))
+  if (X87_FLOAT_MODE_P (mode))
     {
       if (regclass == FP_TOP_SSE_REGS)
 	return FP_TOP_REG;
@@ -41991,71 +41619,13 @@ static reg_class_t
 ix86_secondary_reload (bool in_p, rtx x, reg_class_t rclass,
 		       machine_mode mode, secondary_reload_info *sri)
 {
-  if (TARGET_KNC
-      && in_p
-      && REG_P (x)
-      && SSE_CLASS_P (rclass)
-      && mode == TImode)
-    {
-      sri->icode = CODE_FOR_knc_reload_inti;
-      return NO_REGS;
-    }
-
-  if (TARGET_KNC
-      && !in_p
-      && MEM_P (x)
-      && SSE_CLASS_P (rclass)
-      && (mode == SImode
-	  || mode == DImode
-	  || mode == TImode
-	  || mode == SFmode
-	  || mode == DFmode
-	  || mode == TFmode))
-    {
-      /* Prohibit for secondary reloads.  */
-      if (misaligned_operand (x, mode)
-	  && (mode != SFmode)
-	  && (mode != DFmode)
-	  && (mode != TFmode)
-	  && (mode != DImode))
-	return NO_REGS;
-
-      switch (mode)
-	{
-	case SImode:
-	  sri->icode = CODE_FOR_knc_reload_outsi;
-	  break;
-	case DImode:
-	  sri->icode = CODE_FOR_knc_reload_outdi;
-	  break;
-	case TImode:
-	  sri->icode = CODE_FOR_knc_reload_outti;
-	  break;
-	case SFmode:
-	  sri->icode = CODE_FOR_knc_reload_outsf;
-	  break;
-	case DFmode:
-	  sri->icode = CODE_FOR_knc_reload_outdf;
-	  break;
-	case TFmode:
-	  sri->icode = CODE_FOR_knc_reload_outtf;
-	  break;
-	default:
-	  gcc_unreachable ();
-	  break;
-	}
-
-      return NO_REGS;
-    }
-
   /* Double-word spills from general registers to non-offsettable memory
      references (zero-extended addresses) require special handling.  */
   if (TARGET_64BIT
       && MEM_P (x)
       && GET_MODE_SIZE (mode) > UNITS_PER_WORD
       && INTEGER_CLASS_P (rclass)
-      && !offsettable_nonstrict_memref_p (x)
-      && !push_operand (x, mode))
+      && !offsettable_memref_p (x))
     {
       sri->icode = (in_p
 		    ? CODE_FOR_reload_noff_load
@@ -42175,21 +41745,6 @@ static inline bool
 inline_secondary_memory_needed (enum reg_class class1, enum reg_class class2,
 				machine_mode mode, int strict)
 {
-  if (lra_in_progress && (class1 == NO_REGS || class2 == NO_REGS))
-    return false;
-
-  if (TARGET_KNC
-      && strict
-      && ((SSE_CLASS_P (class1)
-	   && !SSE_CLASS_P (class2))
-	  || (SSE_CLASS_P (class2)
-	      && !SSE_CLASS_P (class1)))
-      && mode == TImode)
-    {
-      gcc_assert (lra_in_progress);
-      /*return true;*/
-    }
-
   if (lra_in_progress && (class1 == NO_REGS || class2 == NO_REGS))
     return false;
   if (MAYBE_FLOAT_CLASS_P (class1) != FLOAT_CLASS_P (class1)
@@ -45553,6 +45108,7 @@ ix86_expand_vector_set (bool mmx_ok, rtx target, rtx val, int elt)
 	{
 	  /* For SSE1, we have to reuse the V4SF code.  */
 	  rtx t = gen_reg_rtx (V4SFmode);
+	  emit_move_insn (t, gen_lowpart (V4SFmode, target));
 	  ix86_expand_vector_set (false, t, gen_lowpart (SFmode, val), elt);
 	  emit_move_insn (target, gen_lowpart (mode, t));
 	}
@@ -45683,7 +45239,12 @@ half:
       tmp = gen_reg_rtx (mode);
       emit_insn (gen_rtx_SET (VOIDmode, tmp,
 			      gen_rtx_VEC_DUPLICATE (mode, val)));
-      emit_insn (gen_blendm (target, tmp, target,
+      /* The avx512*_blendm<mode> expanders have different operand order
+	 from VEC_MERGE.  In VEC_MERGE, the first input operand is used for
+	 elements where the mask is set and second input operand otherwise,
+	 in {sse,avx}*_*blend* the first input operand is used for elements
+	 where the mask is clear and second input operand otherwise.  */
+      emit_insn (gen_blendm (target, target, tmp,
 			     force_reg (mmode,
 					gen_int_mode (1 << elt, mmode))));
     }
@@ -50500,16 +50061,24 @@ ix86_expand_vecop_qihi (enum rtx_code code, rtx dest, rtx op1, rtx op2)
     {
       /* For SSE2, we used an full interleave, so the desired
 	 results are in the even elements.  */
-      for (i = 0; i < 64; ++i)
+      for (i = 0; i < d.nelt; ++i)
 	d.perm[i] = i * 2;
     }
   else
     {
       /* For AVX, the interleave used above was not cross-lane.  So the
 	 extraction is evens but with the second and third quarter swapped.
-	 Happily, that is even one insn shorter than even extraction.  */
-      for (i = 0; i < 64; ++i)
-	d.perm[i] = i * 2 + ((i & 24) == 8 ? 16 : (i & 24) == 16 ? -16 : 0);
+	 Happily, that is even one insn shorter than even extraction.
+	 For AVX512BW we have 4 lanes.  We extract evens from within a lane,
+	 always first from the first and then from the second source operand,
+	 the index bits above the low 4 bits remains the same.
+	 Thus, for d.nelt == 32 we want permutation
+	 0,2,4,..14, 32,34,36,..46, 16,18,20,..30, 48,50,52,..62
+	 and for d.nelt == 64 we want permutation
+	 0,2,4,..14, 64,66,68,..78, 16,18,20,..30, 80,82,84,..94,
+	 32,34,36,..46, 96,98,100,..110, 48,50,52,..62, 112,114,116,..126.  */
+      for (i = 0; i < d.nelt; ++i)
+	d.perm[i] = ((i * 2) & 14) + ((i & 8) ? d.nelt : 0) + (i & ~15);
     }
 
   ok = ix86_expand_vec_perm_const_1 (&d);
