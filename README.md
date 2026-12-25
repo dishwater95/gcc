@@ -1,23 +1,33 @@
-### GCC 5.1.1 cross-compiler for Intel Xeon Phi Knights Corner / k1om
+### GCC 7.5.0 cross-compiler for Intel Xeon Phi Knights Corner / k1om
 
-This repository contains the source code for GCC 5.1.1 branch used by Intel in their Manycore Platform Software Stack 3.6.1 (MPSS). The provided build instructions could be used to e.g. create a modified compiler (include more languages, Fortran for MIC, etc.), or to backport newer version of GCC compiler to older MPSS, if older MPSS is preferred by HPC center/provider.
+This repository contains the source code for the GCC 7.5.0 branch with the K1OM/KNC patches used by Intel in their Manycore Platform Software Stack 3.8.6 (MPSS) re-applied on top, continuing the gradual update that progressed through the GCC 5.x series (5.2.0 → 5.3.0 → 5.4.0 → 5.5.0), onto GCC 6.5.0, and now onto GCC 7.5.0. The provided build instructions could be used to e.g. create a modified compiler (include more languages, Fortran for MIC, etc.), or to backport newer version of GCC compiler to older MPSS, if older MPSS is preferred by HPC center/provider.
 
-Build instructions below are intended to build GCC from MPSS 3.6.1 for MPSS 3.4.1. An important advantage of GCC 5.1.1 is the availability of AVX512 builtins, e.g. `__m512d` and AVX512 intrinsics, enabling the use of GCC as a replacement for Intel's ICC in case of explicit vector programming.
+An important advantage of this GCC series is the availability of AVX512 builtins, e.g. `__m512d` and AVX512 intrinsics, enabling the use of GCC as a replacement for Intel's ICC in case of explicit vector programming.
+
+The instructions below build the compiler against the MPSS 3.8.6 SDK and sysroot. The MPSS sysroot has no `usr/lib` directory, while the GCC driver expects a `usr/lib` -> `../lib64` bridge to resolve startfiles (crt1.o, crti.o, crtn.o) and libc. Rather than modifying the read-only SDK sysroot, build a writable sysroot of symlinks:
 
 ```
-$ git clone https://github.com/apc-llc/gcc-5.1.1-knc.git
-$ cd gcc-5.1.1-knc/
+$ cd gcc-7.5.0-knc/
 $ mkdir build/
 $ cd build/
-$ export PATH=/opt/mpss/3.4.2/sysroots/x86_64-mpsssdk-linux/usr/bin/k1om-mpss-linux/:$PATH
-$ sudo ln -s /opt/mpss/3.4.2/sysroots/k1om-mpss-linux/usr/lib64 /opt/mpss/3.4.2/sysroots/k1om-mpss-linux/usr/lib
-$ ../configure --build=x86_64-linux-gnu --host=x86_64-linux-gnu --target=k1om-mpss-linux --prefix=$(pwd)/../install --disable-silent-rules --disable-dependency-tracking --with-ld=/opt/mpss/3.4.2/sysroots/x86_64-mpsssdk-linux/usr/bin/k1om-mpss-linux/k1om-mpss-linux-ld --with-as=/opt/mpss/3.4.2/sysroots/x86_64-mpsssdk-linux/usr/bin/k1om-mpss-linux/k1om-mpss-linux-as --enable-shared --enable-languages=c,c++ --enable-threads=posix --disable-multilib --enable-c99 --enable-long-long --enable-symvers=gnu --enable-libstdcxx-pch --program-prefix=k1om-mpss-linux- --enable-target-optspace --enable-lto --disable-bootstrap --with-system-zlib --with-linker-hash-style=gnu --enable-cheaders=c_global --with-local-prefix=/opt/mpss/3.4.2/sysroots/k1om-mpss-linux/usr --with-sysroot=/opt/mpss/3.4.2/sysroots/k1om-mpss-linux/ --disable-libunwind-exceptions --disable-libssp --disable-libgomp --disable-libmudflap --enable-nls --enable-__cxa_atexit --disable-libitm
+$ export PATH=/opt/mpss/3.8.6/sysroots/x86_64-mpsssdk-linux/usr/bin/k1om-mpss-linux/:$PATH
+$ mkdir -p ../k1om-sysroot/usr ../k1om-sysroot/lib
+$ ln -sfn /opt/mpss/3.8.6/sysroots/k1om-mpss-linux/usr/include ../k1om-sysroot/usr/include
+$ ln -sfn /opt/mpss/3.8.6/sysroots/k1om-mpss-linux/usr/lib64 ../k1om-sysroot/usr/lib64
+$ ln -sfn /opt/mpss/3.8.6/sysroots/k1om-mpss-linux/usr/lib64 ../k1om-sysroot/usr/lib
+$ ln -sfn /opt/mpss/3.8.6/sysroots/k1om-mpss-linux/lib64 ../k1om-sysroot/lib64
+$ NM_FOR_TARGET=/opt/mpss/3.8.6/sysroots/x86_64-mpsssdk-linux/usr/bin/k1om-mpss-linux/k1om-mpss-linux-nm ../configure --build=x86_64-linux-gnu --host=x86_64-linux-gnu --target=k1om-mpss-linux --prefix=$(pwd)/../install --disable-silent-rules --disable-dependency-tracking --with-ld=/opt/mpss/3.8.6/sysroots/x86_64-mpsssdk-linux/usr/bin/k1om-mpss-linux/k1om-mpss-linux-ld --with-as=/opt/mpss/3.8.6/sysroots/x86_64-mpsssdk-linux/usr/bin/k1om-mpss-linux/k1om-mpss-linux-as --enable-shared --enable-languages=c,c++ --enable-threads=posix --disable-multilib --enable-c99 --enable-long-long --enable-symvers=gnu --enable-libstdcxx-pch --program-prefix=k1om-mpss-linux- --enable-target-optspace --disable-lto --disable-bootstrap --with-system-zlib --with-linker-hash-style=gnu --enable-cheaders=c_global --with-local-prefix=/opt/mpss/3.8.6/sysroots/k1om-mpss-linux/usr --with-sysroot=$(pwd)/../k1om-sysroot --disable-libunwind-exceptions --disable-libssp --disable-libgomp --disable-libmudflap --enable-nls --enable-__cxa_atexit --disable-libitm --without-isl
 $ make -j48
 $ make -j48 install
 $ export PATH=$(pwd)/../install/bin:$PATH
 ```
 
-Note the line `$ sudo ln -s /opt/mpss/3.4.2/sysroots/k1om-mpss-linux/usr/lib64 /opt/mpss/3.4.2/sysroots/k1om-mpss-linux/usr/lib` is needed on systems whose host compiler returns `../lib` on `$ gcc -print-multi-os-directory` instead of `../lib64`, e.g. on Ubuntu. MPSS is bound to `../lib64`, because RPMs shipped by Intel are for RedHat/SuSE family. On Debian/Ubuntu this fix is required.
+Notes on the configure flags:
+
+- `--disable-lto`: the SDK's ld is GNU ld 2.22.52 (2012), which predates the linker plugin API. GCC's plugin-support check has been raised to require binutils >= 2.23, so `HAVE_LTO_PLUGIN` stays 0 and no plugin is passed to ld.
+- `--without-isl`: avoids the host system's libisl, whose API version does not match what this GCC expects.
+- `NM_FOR_TARGET`: points the build tree's `nm` wrapper at the SDK's `k1om-mpss-linux-nm`. Without it, libgcc's version-script generation fails ("No symbols seen").
+- Modern host compilers (GCC 16, clang 23) reject some older-GCC constructs; GCC 7.5.0 needed essentially no source fixes here (the `reload.h` field type is already `unsigned char` upstream, and the wide-int/cp issues of the 5.x branch do not apply). GCC 7 additionally default-enables `-mvzeroupper` for every tune except KNL — K1OM has no `vzeroupper` instruction — so the port suppresses that default for KNC.
 
 ### Testing
 
