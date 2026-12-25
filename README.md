@@ -27,7 +27,7 @@ Notes on the configure flags:
 - `--disable-lto`: the SDK's ld is GNU ld 2.22.52 (2012), which predates the linker plugin API. GCC's plugin-support check has been raised to require binutils >= 2.23, so `HAVE_LTO_PLUGIN` stays 0 and no plugin is passed to ld.
 - `--without-isl`: avoids the host system's libisl, whose API version does not match what this GCC expects.
 - `NM_FOR_TARGET`: points the build tree's `nm` wrapper at the SDK's `k1om-mpss-linux-nm`. Without it, libgcc's version-script generation fails ("No symbols seen").
-- Modern host compilers (GCC 16, clang 23) reject some older-GCC constructs; GCC 6.5.0 needed far fewer source fixes than the 5.x branch did (the `reload.h` field-type change, for instance, is already upstream here).
+- Modern host compilers (GCC 16, clang 23) reject some older-GCC constructs; GCC 6.5.0 needed far fewer source fixes than the 5.x branch did (the `reload.h` field-type change, for instance, is already upstream here). GCC 6 additionally default-enables `-mvzeroupper` for every tune except KNL — K1OM has no `vzeroupper` instruction — so the port suppresses that default for KNC.
 
 ### Testing
 
