@@ -5562,8 +5562,9 @@ ix86_option_override_internal (bool main_args_p,
 #endif
    }
 
+  /* K1OM has no vzeroupper instruction; never default-enable it for KNC.  */
   if (!(opts_set->x_target_flags & MASK_VZEROUPPER)
-      && TARGET_EMIT_VZEROUPPER)
+      && TARGET_EMIT_VZEROUPPER && !TARGET_KNC)
     opts->x_target_flags |= MASK_VZEROUPPER;
   if (!(opts_set->x_target_flags & MASK_STV))
     opts->x_target_flags |= MASK_STV;
