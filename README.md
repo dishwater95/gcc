@@ -113,5 +113,13 @@ $ micnativeloadex ./reduce_mul
 -0.004276 vs -0.004276
 ```
 
-A more complete suite lives in `test-knc/` (`make` there with the installed compiler on PATH): `scalar` (baseline K1OM codegen), `cpp` (C++11 frontend), plus `swizzle`/`smoke` which need binutils newer than the SDK's 2.22.52 (its k1om AVX-512 support is incomplete). Run each binary with `micnativeloadex` against a booted card (`micctrl status` / `/dev/mic0`).
+A more complete suite lives in `test-knc/` (`make` there with the installed compiler on PATH). Run each binary with `micnativeloadex` against a booted card (`micctrl status` / `/dev/mic0`):
+
+- `reduce_mul` — AVX-512 vector product vs scalar (`-0.004276 vs -0.004276`)
+- `scalar` — baseline K1OM codegen (`scalar 338350.000000`)
+- `cpp` — C++11 frontend (`cpp 6`)
+- `swizzle` — `_mm512_swizzle_pd` CDAB lane swap (`2 1 4 3 6 5 8 7`)
+- `smoke` — add/mul/fmadd/store arithmetic (`8 8 28.125 26.28 60.5 84.5 84.5 162`)
+
+The K1OM ISA implements only a subset of AVX-512 at runtime, so the tests are written to stay within it: mask-producing compares (`vcmppd` → k), the mask interleave `kunpckbw` (not a K1OM instruction), GPR→zmm broadcasts, and the scalar int↔double converts all fault or are absent on K1OM and are therefore omitted. The SDK's binutils 2.22.52 also lacks a few encodings (e.g. `vmovupd`, `vcvttsd2si`), which the rewritten sources avoid.
 
