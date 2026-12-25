@@ -18875,10 +18875,6 @@ ix86_print_operand (FILE *file, rtx x, int code)
 	    fputs ("gs", file);
 	  return;
 
-	case 'M':
-	  /* Skip memory operand size.  */
-	  break;
-
 	case '~':
 	  putc (TARGET_AVX2 ? 'i' : 'f', file);
 	  return;
@@ -18900,8 +18896,11 @@ ix86_print_operand (FILE *file, rtx x, int code)
 		      || !symbolic_operand (parts.disp,
 					    GET_MODE (parts.disp))))
 		fputs ("addr32 ", file);
+	      return;
 	    }
-	  return;
+	  /* Non-x32 (K1OM): fall through so the operand — e.g. a memory
+	     broadcast source — is printed.  */
+	  break;
 
 	case '^':
 	  if (TARGET_64BIT && Pmode != word_mode)
