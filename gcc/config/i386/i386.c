@@ -4285,6 +4285,10 @@ ix86_option_override_internal (bool main_args_p,
   else
     ix86_cost = ix86_tune_cost;
 
+  /* Always use KNC instruction costs.  */
+  if (TARGET_KNC)
+    ix86_cost = &knc_cost;
+
   /* Arrange to set up i386_stack_locals for all functions.  */
   init_machine_status = ix86_init_machine_status;
 
@@ -5138,6 +5142,10 @@ ix86_function_specific_restore (struct gcc_options *opts,
     ix86_cost = &ix86_size_cost;
   else
     ix86_cost = ix86_tune_cost;
+
+  /* Always use KNC instruction costs.  */
+  if (TARGET_KNC)
+    ix86_cost = &knc_cost;
 
   /* Recreate the arch feature tests if the arch changed */
   if (old_arch != ix86_arch)
