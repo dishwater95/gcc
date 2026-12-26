@@ -3752,8 +3752,8 @@ changequote([,])dnl
 
   # Determine plugin support.
   if echo "$ld_ver" | grep GNU > /dev/null; then
-    # Require GNU ld or gold 2.21+ for plugin support by default.
-    if test "$ld_vers_major" -eq 2 -a "$ld_vers_minor" -ge 21; then
+    # Require GNU ld or gold 2.30+ for plugin support by default.
+    if test "$ld_vers_major" -eq 2 -a "$ld_vers_minor" -ge 30; then
       gcc_cv_lto_plugin=2
     # Allow -fuse-linker-plugin to enable plugin support in GNU gold 2.20.
     elif test "$ld_is_gold" = yes -a "$ld_vers_major" -eq 2 -a "$ld_vers_minor" -eq 20; then
