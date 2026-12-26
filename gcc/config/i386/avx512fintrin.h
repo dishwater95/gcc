@@ -15127,6 +15127,53 @@ _mm512_mask_reduce_max_epu64 (__mmask8 __U, __m512i __A)
   __m128d __T6 = __T4 op __T5;						\
   return __T6[0] op __T6[1]
 
+/* MPSS K1OM register swizzle primitives.  */
+typedef enum
+{
+  _MM_SWIZ_REG_NONE,      /* hgfe dcba - Nop */
+#define _MM_SWIZ_REG_DCBA _MM_SWIZ_REG_NONE
+  _MM_SWIZ_REG_CDAB,      /* ghef cdab - Swap pairs */
+  _MM_SWIZ_REG_BADC,      /* fehg badc - Swap with two-away */
+  _MM_SWIZ_REG_AAAA,      /* eeee aaaa - broadcast a element */
+  _MM_SWIZ_REG_BBBB,      /* ffff bbbb - broadcast b element */
+  _MM_SWIZ_REG_CCCC,      /* gggg cccc - broadcast c element */
+  _MM_SWIZ_REG_DDDD,      /* hhhh dddd - broadcast d element */
+  _MM_SWIZ_REG_DACB       /* hegf dacb - cross-product */
+} _MM_SWIZZLE_ENUM;
+
+extern __inline __m512d
+__attribute__ ((__gnu_inline__, __always_inline__, __artificial__))
+_mm512_swizzle_pd (__m512d __V, _MM_SWIZZLE_ENUM __imm)
+{
+  switch (__imm)
+    {
+    case _MM_SWIZ_REG_DCBA : break;
+    case _MM_SWIZ_REG_CDAB : __asm__ ("vmovapd %0%{cdab%}, %0" : "+x" (__V)); break;
+    case _MM_SWIZ_REG_BADC : __asm__ ("vmovapd %0%{badc%}, %0" : "+x" (__V)); break;
+    case _MM_SWIZ_REG_AAAA : __asm__ ("vmovapd %0%{aaaa%}, %0" : "+x" (__V)); break;
+    case _MM_SWIZ_REG_BBBB : __asm__ ("vmovapd %0%{bbbb%}, %0" : "+x" (__V)); break;
+    case _MM_SWIZ_REG_CCCC : __asm__ ("vmovapd %0%{cccc%}, %0" : "+x" (__V)); break;
+    case _MM_SWIZ_REG_DDDD : __asm__ ("vmovapd %0%{dddd%}, %0" : "+x" (__V)); break;
+    case _MM_SWIZ_REG_DACB : __asm__ ("vmovapd %0%{dacb%}, %0" : "+x" (__V)); break;
+    }
+  return __V;
+}
+
+extern __inline __m512d
+__attribute__ ((__gnu_inline__, __always_inline__, __artificial__))
+_mm512_reverse_pd (__m512d __V)
+{
+  static __m512i __reverse_mask;
+  static int __reverse_mask_set = 0;
+  if (!__reverse_mask_set)
+    {
+      __reverse_mask = _mm512_set_epi32 (1, 0, 3, 2, 5, 4, 7, 6, 9, 8,
+                                         11, 10, 13, 12, 15, 14);
+      __reverse_mask_set = 1;
+    }
+  return (__m512d) _mm512_permutexvar_epi32 (__reverse_mask, (__m512i) __V);
+}
+
 extern __inline double
 __attribute__ ((__gnu_inline__, __always_inline__, __artificial__))
 _mm512_reduce_add_pd (__m512d __A)
@@ -15138,7 +15185,17 @@ extern __inline double
 __attribute__ ((__gnu_inline__, __always_inline__, __artificial__))
 _mm512_reduce_mul_pd (__m512d __A)
 {
-  __MM512_REDUCE_OP (*);
+  __m512d hgfe_dcba = __A;
+  __m512d ghef_cdab = _mm512_swizzle_pd (__A, _MM_SWIZ_REG_CDAB);
+  __m512d fehg_badc = _mm512_swizzle_pd (__A, _MM_SWIZ_REG_BADC);
+  __m512d efgh_abcd = _mm512_swizzle_pd (_mm512_swizzle_pd (__A, _MM_SWIZ_REG_BADC),
+                                         _MM_SWIZ_REG_CDAB);
+  hgfe_dcba = _mm512_mul_pd (_mm512_mul_pd (hgfe_dcba, ghef_cdab),
+                             _mm512_mul_pd (fehg_badc, efgh_abcd));
+  __m512d abcd_efgh = _mm512_reverse_pd (hgfe_dcba);
+  double values[8] __attribute__((aligned(64)));
+  _mm512_store_pd (values, _mm512_mul_pd (hgfe_dcba, abcd_efgh));
+  return values[0];
 }
 
 extern __inline double
