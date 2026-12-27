@@ -1,4 +1,4 @@
-all: reduce_mul swizzle smoke cpp scalar
+all: reduce_mul swizzle smoke cpp scalar stringop
 
 reduce_mul: reduce_mul.o main_gcc.o
 	k1om-mpss-linux-gcc -O3 $^ -o $@
@@ -24,5 +24,8 @@ cpp: cpp.cc
 scalar: scalar.c
 	k1om-mpss-linux-gcc -std=c99 -O3 $< -o $@
 
+stringop: stringop.c
+	k1om-mpss-linux-gcc -O3 $< -o $@
+
 clean:
-	rm -rf reduce_mul swizzle smoke cpp scalar *.s *.o
+	rm -rf reduce_mul swizzle smoke cpp scalar stringop *.s *.o
