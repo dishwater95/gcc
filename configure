@@ -7925,7 +7925,7 @@ case " $build_configdirs " in
        | egrep 'texinfo[^0-9]*(4\.([7-9]|[1-9][0-9])|[5-9]|[1-9][0-9])' >/dev/null 2>&1; then
       :
     else
-      MAKEINFO="$MISSING makeinfo"
+      :
     fi
     ;;
 
