@@ -99,6 +99,11 @@ case "${target_cpu}" in
 	ARCH=sparc
 	;;
 
+  k1om)
+    # KNC/K1OM has no RTM/HTM; libitm is unsupported.
+    UNSUPPORTED=1
+    ;;
+
   x86_64|k1om)
 	case " ${CC} ${CFLAGS} " in
 	  *" -m32 "*)
