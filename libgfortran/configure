@@ -26360,6 +26360,14 @@ $as_echo "#define HAVE_CRLF 1" >>confdefs.h
 
 fi
 
+# KNC/K1OM: no SSE/AVX/AVX2/AVX512F/FMA. Skip SIMD probes; Fortran uses scalar matmul.
+# HAVE_AVX128 carries an AM_CONDITIONAL, so set it false to keep it defined.
+case $host in
+  k1om*)
+    HAVE_AVX128_TRUE=#
+    HAVE_AVX128_FALSE=
+    ;;
+  *)
 # Check whether we support AVX extensions
 
   ac_save_CFLAGS="$CFLAGS"
@@ -26562,6 +26570,8 @@ rm -f core conftest.err conftest.$ac_objext conftest.$ac_ext
   CFLAGS="$ac_save_CFLAGS"
 
 
+    ;;
+esac
 # Determine what GCC version number to use in filesystem paths.
 
   get_gcc_base_ver="cat"
