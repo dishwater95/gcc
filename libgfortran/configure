@@ -26271,6 +26271,12 @@ fi
 
 # Check whether we support AVX extensions
 
+case $host in
+  k1om*)
+    # KNC/K1OM has no AVX; skip the probe so the
+    # avx matmul variants stay uncompiled.
+    ;;
+  *)
   ac_save_CFLAGS="$CFLAGS"
   CFLAGS="-O2 -mavx"
   cat confdefs.h - <<_ACEOF >conftest.$ac_ext
@@ -26295,10 +26301,18 @@ $as_echo "#define HAVE_AVX 1" >>confdefs.h
 fi
 rm -f core conftest.err conftest.$ac_objext conftest.$ac_ext
   CFLAGS="$ac_save_CFLAGS"
+  ;;
+esac
 
 
 # Check wether we support AVX2 extensions
 
+case $host in
+  k1om*)
+    # KNC/K1OM has no AVX; skip the probe so the
+    # avx matmul variants stay uncompiled.
+    ;;
+  *)
   ac_save_CFLAGS="$CFLAGS"
   CFLAGS="-O2 -mavx2"
   cat confdefs.h - <<_ACEOF >conftest.$ac_ext
@@ -26325,10 +26339,18 @@ $as_echo "#define HAVE_AVX2 1" >>confdefs.h
 fi
 rm -f core conftest.err conftest.$ac_objext conftest.$ac_ext
   CFLAGS="$ac_save_CFLAGS"
+  ;;
+esac
 
 
 # Check wether we support AVX512f extensions
 
+case $host in
+  k1om*)
+    # KNC/K1OM has no AVX; skip the probe so the
+    # avx matmul variants stay uncompiled.
+    ;;
+  *)
   ac_save_CFLAGS="$CFLAGS"
   CFLAGS="-O2 -mavx512f"
   cat confdefs.h - <<_ACEOF >conftest.$ac_ext
@@ -26361,6 +26383,8 @@ $as_echo "#define HAVE_AVX512F 1" >>confdefs.h
 fi
 rm -f core conftest.err conftest.$ac_objext conftest.$ac_ext
   CFLAGS="$ac_save_CFLAGS"
+  ;;
+esac
 
 
 # Determine what GCC version number to use in filesystem paths.
