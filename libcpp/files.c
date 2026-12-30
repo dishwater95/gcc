@@ -976,7 +976,12 @@ search_path_head (cpp_reader *pfile, const char *fname, int angle_brackets,
     return make_cpp_dir (pfile, dir_name_of_file (file),
 			 pfile->buffer ? pfile->buffer->sysp : 0);
 
-  if (dir == NULL)
+  /* IT_DEFAULT is used only for the target preincluded header (e.g.
+     glibc's stdc-predef.h).  A cross stage1 built --without-headers has
+     no standard include paths, so there is nothing to search; skipping
+     the preinclude silently is correct there, whereas a missing header
+     in a normal #include is a real error.  */
+  if (dir == NULL && type != IT_DEFAULT)
     cpp_error (pfile, CPP_DL_ERROR,
 	       "no include path in which to search for %s", fname);
 
